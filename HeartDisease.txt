@@ -1,0 +1,109 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn import linear_model
+import seaborn as sns
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from imblearn.over_sampling import SMOTE
+from sklearn.metrics import classification_report, confusion_matrix
+
+def plot_confusion_matrix(model, cm):
+    plt.figure(figsize=(8,6))
+    sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=['No', 'Yes'], yticklabels=['No', 'Yes'])
+    plt.xlabel('Predicted')
+    plt.ylabel('Actual')
+    plt.title(f'Confusion Matrix for {model}')
+    plt.show()
+
+def fit_n_predict(model, model_name, X_train, y_train, X_test, y_test):
+    model.fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    print(f'Classification report for model {model_name} is as given below:\n')
+    print(classification_report(y_test, y_pred))
+    cm = confusion_matrix(y_test, y_pred)
+    print(cm)
+    plot_confusion_matrix(model_name, cm)
+
+
+heart_disease_master_data = pd.read_csv('heart_disease_health_indicators_BRFSS2015.csv')
+
+print(heart_disease_master_data.head())
+print(heart_disease_master_data.isnull().sum())
+print(heart_disease_master_data.info())
+#print(heart_disease_master_data.describe())
+#print("null value count in dataframe : ", heart_disease_master_data.isnull().sum())
+
+y = heart_disease_master_data[['HeartDiseaseorAttack']]
+X = heart_disease_master_data.drop(columns=['HeartDiseaseorAttack'])
+
+print("target : ", y)
+print("features : ", X)
+
+# checking for dataset balance
+count_y0 = y[y['HeartDiseaseorAttack']==0].shape[0]
+count_y1 = y[y['HeartDiseaseorAttack']==1].shape[0]
+
+print("true : ", count_y0)
+print("false : ", count_y1)
+
+
+smote = SMOTE(random_state=42)
+X_resampled, y_resampled = smote.fit_resample(X, y)
+
+#recount for dataset balance
+count_y0 = y_resampled[y_resampled['HeartDiseaseorAttack']==0].shape[0]
+count_y1 = y_resampled[y_resampled['HeartDiseaseorAttack']==1].shape[0]
+
+print("RESAMPLED >> ")
+print("true : ", count_y0)
+print("false : ", count_y1)
+
+
+
+"""
+correlation_matrix = heart_disease_master_data.corr()
+correlation_matrix.to_csv('correlation.csv')
+plt.figure(figsize=(16, 14))  # Increase the figure size
+heatmap = sns.heatmap(correlation_matrix, 
+                      annot=True, 
+                      fmt=".2f", 
+                      cmap='coolwarm', 
+                      square=True, 
+                      linewidths=.5, 
+                      annot_kws={"size": 7})  # Adjust annotation font size
+heatmap.set_xticklabels(heatmap.get_xticklabels(), rotation=45, horizontalalignment='right', fontsize=12)  # Rotate x-axis labels
+heatmap.set_yticklabels(heatmap.get_yticklabels(), fontsize=12)  # Set y-axis labels font size
+plt.title('Correlation Matrix of Heart Disease Data', fontsize=18)  # Adjust title font size
+plt.tight_layout()  # Ensure everything fits without overlap
+plt.show()
+plt.savefig('correlation_matrix.png', dpi=300, bbox_inches='tight')
+
+plt.scatter(heart_disease_master_data.HighBP, heart_disease_master_data.HeartDiseaseorAttack, color='r', marker='+')
+plt.xlabel('High BP')
+plt.ylabel('HeartDiseaseorAttack')
+plt.show()
+
+#extracting target columns
+y = heart_disease_master_data['HeartDiseaseorAttack']
+
+#extracted features from the dataset which are highly correlated with the target column
+"""
+X_train, X_test, y_train, y_test = train_test_split(X_resampled, y_resampled, test_size=0.2, random_state= 3)
+
+print("X_train shape: ", X_train.shape)
+print("X_test shape: ", X_test.shape)
+print("y_train shape: ", y_train.shape)
+print("y_test shape: ", y_test.shape)
+
+lr = LogisticRegression()
+dt = DecisionTreeClassifier(criterion='entropy', max_depth=5, random_state=1)
+rf = RandomForestClassifier(n_estimators=500, criterion='entropy', random_state=1)
+
+for model, model_name in zip([lr, dt, rf],['Logistic Regression', 'Decision Tree', "Random Forest"]):
+    fit_n_predict(model, model_name, X_train, y_train, X_test, y_test)
+
+#sns.pairplot(heart_disease_master_data)
+
